@@ -97,6 +97,7 @@ export default function PrivacyPolicy() {
           href={WHATSAPP_URL}
           target="_blank"
           rel="noopener noreferrer"
+          data-location="privacy_policy"
         >
           WhatsApp
         </a>

@@ -1,8 +1,18 @@
+'use client';
+
 import Link from 'next/link';
 import { SITE_NAME, WHATSAPP_URL } from '@/lib/config';
+import { trackWhatsAppClick } from '@/lib/gtm';
 
 export default function Footer() {
   const year = new Date().getFullYear();
+
+  const handleWhatsAppClick = () => {
+    trackWhatsAppClick({
+      location: 'footer',
+      buttonText: 'WhatsApp Us',
+    });
+  };
 
   return (
     <footer className="footer" id="footer">
@@ -19,6 +29,8 @@ export default function Footer() {
             target="_blank"
             rel="noopener noreferrer"
             className="footer__link"
+            data-gtm-tracked="true"
+            onClick={handleWhatsAppClick}
           >
             WhatsApp Us
           </a>

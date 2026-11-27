@@ -10,7 +10,16 @@ export default function DiscountCTA() {
         <p>
           Order your favorite dishes directly through WhatsApp and enjoy a special discount on your order.
         </p>
-        <WhatsAppLink variant="gold">Order Now</WhatsAppLink>
+        <WhatsAppLink
+          variant="gold"
+          location="cta_section"
+          buttonText="Order Now"
+          isOffer={true}
+          offerName={`Order Now & Get ${DISCOUNT_PERCENT}% Discount`}
+          discountPercent={DISCOUNT_PERCENT}
+        >
+          Order Now
+        </WhatsAppLink>
       </div>
     </section>
   );

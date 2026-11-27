@@ -94,25 +94,30 @@ Open [http://localhost:3000](http://localhost:3000) to view the landing page.
 
 ```
 ads/
+├── .env.example               # Environment variables template (NEXT_PUBLIC_GTM_ID)
 ├── app/
-│   ├── layout.js              # Root layout — SEO meta, fonts, JSON-LD
+│   ├── layout.js              # Root layout — GTM script/noscript, SEO meta, JSON-LD
 │   ├── page.js                # Main landing page (all sections)
 │   ├── globals.css            # Design system & all styles
 │   ├── sitemap.js             # Dynamic XML sitemap
 │   └── privacy-policy/
 │       └── page.js            # Privacy policy (Google Ads compliant)
 ├── components/
-│   ├── Hero.js                # Hero banner with dual CTAs
+│   ├── Hero.js                # Hero banner with offer and WhatsApp CTAs
 │   ├── About.js               # About restaurant section
 │   ├── WhyChoose.js           # Feature cards grid (4 cards)
 │   ├── PopularDishes.js       # Popular menu items
 │   ├── Reviews.js             # Customer reviews with star ratings
-│   ├── DiscountCTA.js         # 15% discount call-to-action
+│   ├── DiscountCTA.js         # 10% discount call-to-action
 │   ├── OpeningHours.js        # Business hours display
 │   ├── Contact.js             # Contact via WhatsApp
-│   ├── Footer.js              # Footer with privacy policy link
+│   ├── Footer.js              # Footer with privacy policy and WhatsApp links
 │   ├── WhatsAppButton.js      # Floating WhatsApp FAB (bottom-right)
-│   └── WhatsAppLink.js        # Reusable WhatsApp CTA component
+│   ├── WhatsAppLink.js        # Reusable WhatsApp CTA with GTM tracking
+│   └── GTMClientTracker.js    # Client-side App Router pageview & link delegation
+├── lib/
+│   ├── config.js              # Central site configuration & GTM container ID
+│   └── gtm.js                 # Safe DataLayer pushing and event deduplication
 └── public/
     ├── images/logo.png        # Restaurant logo
     └── robots.txt             # Search engine crawl rules
@@ -182,6 +187,94 @@ vercel --prod
 - [x] Mobile-friendly responsive design
 - [x] Privacy policy page
 - [x] Accessible (`aria-label`, semantic elements)
+
+---
+
+## 📈 Google Tag Manager & Google Ads Conversion Tracking
+
+This project features a fully integrated, production-ready Google Tag Manager (GTM) data layer setup (`GTM-W98DQGJ9`), ready for Google Ads Conversion Tracking.
+
+### ⚙️ Architecture & Safety
+- **Container Placement:** GTM script in document `<head>` and `<noscript>` iframe immediately after `<body>` opens.
+- **Configurable:** GTM ID is controlled via `NEXT_PUBLIC_GTM_ID` environment variable (defaults to `GTM-W98DQGJ9`).
+- **Resilient DataLayer:** Safe `pushToDataLayer` utility prevents runtime crashes even if ad-blockers block or alter GTM scripts.
+- **Deduplication:** An automatic 600ms deduplication window ensures each user click is tracked **exactly once** without accidental duplicates from rapid clicks.
+- **App Router Compatible:** Virtual pageviews (`page_view`) fire on client-side route transitions without de-opting static site generation.
+
+---
+
+### 🏷️ Implemented DataLayer Events & Schema
+
+| Event Name | Trigger Condition | Parameters |
+|------------|-------------------|------------|
+| `whatsapp_click` | Any WhatsApp CTA button/link click | `button_location`, `button_text`, `phone_number`, `page_url`, `timestamp`, `conversion_type` |
+| `offer_click` | Clicks on the 10% Extra Discount CTA | `offer_name`, `discount_percent`, `button_location`, `button_text`, `page_url`, `timestamp`, `promotion_type` |
+| `phone_click` | Clicks on telephone (`tel:`) links | `phone_number`, `button_location`, `button_text`, `page_url`, `timestamp`, `conversion_type` |
+| `page_view` | Virtual page view on client navigation | `page_path`, `page_title`, `page_url`, `timestamp` |
+
+#### Button Location Values (`button_location`):
+- `hero` (Hero banner buttons)
+- `cta_section` (10% Discount CTA banner)
+- `contact` (Contact section button)
+- `footer` (Footer WhatsApp link)
+- `floating_button` (Floating WhatsApp FAB)
+- `privacy_policy` (Privacy policy contact link)
+
+---
+
+### 📋 Manual Steps: GTM & Google Ads Setup
+
+> [!NOTE]
+> Conversion tracking is implemented in the codebase via the data layer. To start collecting conversion data in Google Ads, complete these manual steps in your Google Tag Manager and Google Ads dashboards.
+
+#### Step 1: Create Data Layer Variables in GTM (`GTM-W98DQGJ9`)
+In your GTM Container > **Variables** > **User-Defined Variables** > **New**:
+1. Name: `dlv - button_location` | Type: **Data Layer Variable** | Variable Name: `button_location`
+2. Name: `dlv - button_text` | Type: **Data Layer Variable** | Variable Name: `button_text`
+3. Name: `dlv - phone_number` | Type: **Data Layer Variable** | Variable Name: `phone_number`
+4. Name: `dlv - offer_name` | Type: **Data Layer Variable** | Variable Name: `offer_name`
+5. Name: `dlv - discount_percent` | Type: **Data Layer Variable** | Variable Name: `discount_percent`
+
+#### Step 2: Create Custom Event Triggers in GTM
+In your GTM Container > **Triggers** > **New**:
+1. **WhatsApp Click Trigger:**
+   - Name: `Custom Event - WhatsApp Click`
+   - Trigger Type: **Custom Event**
+   - Event name: `whatsapp_click`
+   - This trigger fires on: **All Custom Events**
+2. **Offer Click Trigger:**
+   - Name: `Custom Event - Offer Click`
+   - Trigger Type: **Custom Event**
+   - Event name: `offer_click`
+   - This trigger fires on: **All Custom Events**
+3. **Phone Click Trigger:**
+   - Name: `Custom Event - Phone Click`
+   - Trigger Type: **Custom Event**
+   - Event name: `phone_click`
+   - This trigger fires on: **All Custom Events**
+
+#### Step 3: Create Conversion Linker Tag
+If not already created in your GTM container:
+1. In GTM > **Tags** > **New**
+2. Tag Type: **Conversion Linker**
+3. Firing Trigger: **All Pages** (Initialization or All Pages)
+
+#### Step 4: Create Google Ads Conversion Tracking Tag
+1. In GTM > **Tags** > **New**
+2. Tag Type: **Google Ads Conversion Tracking**
+3. Enter your **Conversion ID** and **Conversion Label** from your Google Ads account:
+   - In Google Ads: *Goals* > *Conversions* > *Summary* > Click your WhatsApp lead conversion action > *Tag setup* > *Use Google Tag Manager*.
+4. Firing Trigger: Select `Custom Event - WhatsApp Click`.
+5. *(Optional)* For tracking offer clicks separately, create a second Google Ads Conversion Tracking tag with the label for the Offer action and attach the `Custom Event - Offer Click` trigger.
+
+#### Step 5: Test in Tag Assistant (Preview Mode)
+1. Click **Preview** in GTM to open Google Tag Assistant.
+2. Enter your landing page URL (e.g. `http://localhost:3000` or your Vercel URL).
+3. Click the Hero WhatsApp button, the 10% Extra Discount button, the floating WhatsApp FAB, and the footer link.
+4. Verify in the Tag Assistant summary pane that:
+   - `whatsapp_click` fires and the Google Ads Conversion Tag triggers successfully.
+   - `offer_click` fires on the discount button.
+5. Once verified, click **Submit** / **Publish** in GTM to make the tags live.
 
 ---
 
