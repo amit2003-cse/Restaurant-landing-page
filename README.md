@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/images/logo.png" alt="Super Restaurant Logo" width="120" height="120" style="border-radius: 50%;" />
+  <img src="public/images/logo.png" alt="Marwari Logo" width="120" height="120" style="border-radius: 50%;" />
 </p>
 
-<h1 align="center">🍽️ Super Restaurant</h1>
+<h1 align="center">🍽️ Marwari</h1>
 
 <p align="center">
   <strong>A high-converting, SEO-optimized landing page for an authentic Indian restaurant</strong>
@@ -211,5 +211,5 @@ This project is open source and available under the [MIT License](LICENSE).
 ---
 
 <p align="center">
-  Built with ❤️ for <strong>Super Restaurant</strong>
+  Built with ❤️ for <strong>Marwari</strong>
 </p>
